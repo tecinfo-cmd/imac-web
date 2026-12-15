@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# IMAC PREM — Aplicação web
 
-## Getting Started
+[Repositório do imac-web](https://github.com/tecinfo-cmd/imac-web) · [API NestJS](https://github.com/tecinfo-cmd/imac-api)
 
-First, run the development server:
+## Arquitetura
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+O [imac-web](https://github.com/tecinfo-cmd/imac-web) usa Next.js 15.1.6, React 19 e TypeScript. O App Router em `src/app` organiza as páginas. As telas em `src/layouts` usam componentes compartilhados de `src/components`. Os hooks em `src/hooks` consultam a API com TanStack Query. As stores em `src/store` usam Zustand para estado local.
+
+O middleware em `src/middleware.ts` direciona a navegação conforme o cookie de sessão. O cliente Axios em `src/api/index.ts` acrescenta o token Bearer às requisições quando disponível. A API é responsável pela autorização das operações.
+
+```mermaid
+flowchart LR
+  P[App Router] --> T[Telas e componentes]
+  T --> Z[Zustand]
+  T --> H[Hooks e TanStack Query]
+  H --> A[Axios] -->|HTTP| B[API NestJS]
+  B --> D[(PostgreSQL e PostGIS)]
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Execução local
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Com Node.js 20 ou superior e npm, inicie a API em uma porta diferente da aplicação web. Para uma API local na porta 3001, defina em `.env.local` antes de iniciar ou compilar o front:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```dotenv
+NEXT_PUBLIC_API_HOST=http://localhost:3001/imac/api/v1/
+```
 
-## Learn More
+Mantenha a barra final porque os hooks concatenam segmentos de rota. O valor é público e não deve conter credenciais. O acesso ao banco e às integrações do servidor fica na API.
 
-To learn more about Next.js, take a look at the following resources:
+```sh
+npm ci
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Acesse http://localhost:3000. Para validar a versão compilada, execute `npm run build` e depois `npm start`. O script `npm run lint` verifica as regras de código.

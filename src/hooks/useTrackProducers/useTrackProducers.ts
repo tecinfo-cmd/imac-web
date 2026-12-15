@@ -1,7 +1,7 @@
 import { api } from "@/api";
 import { useQuery } from "@tanstack/react-query";
 
-const API_URL = `${process.env.NEXT_PUBLIC_API_HOST}frigoficos`;
+const API_URL = `${process.env.NEXT_PUBLIC_API_HOST}frigorificos`;
 
 export function useAbattoirUser() {
   return useQuery({

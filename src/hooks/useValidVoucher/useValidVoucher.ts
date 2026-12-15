@@ -7,7 +7,7 @@ export function useGetAbattoirVouchers() {
   return useQuery({
     queryKey: ["abattoir-vouchers"],
     queryFn: async () => {
-      const { data } = await api.get("frigoficos/voucher");
+      const { data } = await api.get("frigorificos/voucher");
       return data ?? [];
     },
   });
@@ -19,7 +19,7 @@ export function useActivateVoucher() {
   return useMutation({
     mutationFn: async (codigoVoucher: string) => {
       const { data } = await api.post(
-        `frigoficos/voucher-ativar/${codigoVoucher}`
+        `frigorificos/voucher-ativar/${codigoVoucher}`
       );
       return data;
     },
