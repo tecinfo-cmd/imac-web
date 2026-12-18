@@ -184,7 +184,6 @@ export default function Register() {
         path: "/",
       });
 
-      api.defaults.headers.common.Authorization = `Bearer ${accessToken}`;
 
       const userResponse = await api.get(`/usuario/email/${data.email}`);
       setUserData(userResponse.data);
@@ -192,7 +191,7 @@ export default function Register() {
       const decoded = jwtDecode<{ roles: string[] }>(accessToken);
       setRole(decoded.roles?.[0]?.toUpperCase());
 
-      router.push("/enrollmentFee");
+      router.replace("/enrollmentFee");
     } catch (error: any) {
       if (error.response) {
         console.error("Erro no cadastro:", error.response.data);

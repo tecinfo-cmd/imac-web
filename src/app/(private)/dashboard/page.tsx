@@ -10,19 +10,18 @@ import { useUserRoleStore } from "@/store/useUserRoleStore";
 export default function Dashboard() {
   const { role } = useUserRoleStore();
   const userData = useAuthStore((s) => s.userData);
-  const cargo = userData?.cargo;
-  if (role === "PRODUTOR") {
-    return <FarmLayout />;
-  }
+  const profile = role || userData?.cargo?.toUpperCase();
 
-  if (role === "ANALISTA" || role === "ANALISTA") {
-    return <DashboardUserLayout />;
-  }
-
-  if (cargo === "FRIGORIFICO" || role === "FRIGORIFICO") {
-    return <ElegibilityAbattoirLayout />;
-  }
-  if (cargo === "ADMINISTRATIVO" || role === "ADMINISTRATIVO") {
-    return <DashboardAdmin />;
+  switch (profile) {
+    case "PRODUTOR":
+      return <FarmLayout />;
+    case "ANALISTA":
+      return <DashboardUserLayout />;
+    case "FRIGORIFICO":
+      return <ElegibilityAbattoirLayout />;
+    case "ADMINISTRATIVO":
+      return <DashboardAdmin />;
+    default:
+      return <p role="alert">Perfil sem painel disponível.</p>;
   }
 }

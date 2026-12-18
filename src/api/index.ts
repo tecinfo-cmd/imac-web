@@ -21,10 +21,9 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-
 let onUnauthorizedCallback: (() => void) | null = null;
 
-export const setUnauthorizedCallback = (callback: () => void) => {
+export const setUnauthorizedCallback = (callback: (() => void) | null) => {
   onUnauthorizedCallback = callback;
 };
 
@@ -32,11 +31,11 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      if (onUnauthorizedCallback) {
-        onUnauthorizedCallback();
+      const token = parseCookies()["@IMAC:T"];
+      if (token && error.config?.headers?.Authorization === `Bearer ${token}`) {
+        onUnauthorizedCallback?.();
       }
 
-      return Promise.reject(error);
     }
 
     return Promise.reject(error);

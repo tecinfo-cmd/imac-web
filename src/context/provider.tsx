@@ -6,22 +6,17 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useState,
 } from "react";
 
-import { api } from "@/api";
 import { setUnauthorizedCallback } from "@/api";
 import { useAuthStore } from "@/store/useAuthStore";
 import { useUserRoleStore } from "@/store/useUserRoleStore";
 import { customToast } from "@/utils/customToast";
-import { jwtDecode } from "jwt-decode";
-import { destroyCookie, parseCookies, setCookie } from "nookies";
+import { readSession } from "@/utils/readSession";
+import { useQueryClient } from "@tanstack/react-query";
+import { destroyCookie, setCookie } from "nookies";
 
 import { SignInCredentials, useSignIn } from "../hooks/useAuth/useSignIn";
-
-interface DecodedToken {
-  roles: string[];
-}
 
 export interface AuthContextProps {
   handleSignIn: (credentials: SignInCredentials) => void;
@@ -35,45 +30,33 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const router = useRouter();
 
   const { mutateAsync: signIn, isPending } = useSignIn();
-  const { setUserData, clearSession } = useAuthStore();
+  const { clearSession } = useAuthStore();
   const { setRole, clearRole } = useUserRoleStore();
-  const [email, setEmail] = useState(() => parseCookies().email ?? "");
+  const queryClient = useQueryClient();
+
+  const signOut = useCallback(() => {
+    destroyCookie(undefined, "@IMAC:T", { path: "/" });
+    destroyCookie(undefined, "email", { path: "/" });
+    localStorage.clear();
+    sessionStorage.clear();
+    clearSession();
+    clearRole();
+    queryClient.clear();
+    router.replace("/auth");
+  }, [clearRole, clearSession, queryClient, router]);
 
   useEffect(() => {
-    setUnauthorizedCallback(() => {
-      destroyCookie(undefined, "@IMAC:T");
-      clearSession();
-      clearRole();
-      router.push("/auth");
-    });
-  }, [clearRole, clearSession, router]);
-
-  useEffect(() => {
-    const { "@IMAC:T": accessToken } = parseCookies();
-
-    if (accessToken) {
-      api.defaults.headers.common.Authorization = `Bearer ${accessToken}`;
-
-      const fetchUserData = async () => {
-        try {
-          if (email) {
-            const { data } = await api.get(`/usuario/email/${email}`);
-            setUserData(data);
-          }
-        } catch (error) {
-          console.error(error);
-        }
-      };
-
-      fetchUserData();
-    }
-  }, [email, setUserData]);
+    setUnauthorizedCallback(signOut);
+    return () => setUnauthorizedCallback(null);
+  }, [signOut]);
 
   const handleSignIn = useCallback(
     async ({ email, senha }: SignInCredentials) => {
       try {
         const data = await signIn({ email, senha });
         const { accessToken } = data;
+        const session = readSession(accessToken);
+        if (!session) throw new Error("Token inválido ou expirado");
         const isProduction = process.env.NODE_ENV === "production";
 
         setCookie(undefined, "email", data.email, {
@@ -89,32 +72,17 @@ export function AuthProvider({ children }: PropsWithChildren) {
           secure: isProduction,
           sameSite: "strict",
         });
-        setEmail(email);
-        api.defaults.headers.common.Authorization = `Bearer ${accessToken}`;
-
-        const decoded = jwtDecode<DecodedToken>(accessToken);
-
-        const role = decoded.roles?.[0]?.toUpperCase();
-        setRole(role);
-        router.push("/dashboard");
+        clearSession();
+        if (session.role) setRole(session.role);
+        else clearRole();
+        router.replace("/dashboard");
       } catch (error) {
         console.error(error);
         customToast.error("Email ou senha inválidos");
       }
     },
-    [router, setRole, signIn]
+    [router, setRole, signIn, clearSession, clearRole]
   );
-
-  const signOut = useCallback(() => {
-    destroyCookie(undefined, "@IMAC:T");
-    destroyCookie(undefined, "email");
-    setEmail("");
-    localStorage.clear();
-    sessionStorage.clear();
-    clearSession();
-    clearRole();
-    router.push("/auth");
-  }, [clearRole, clearSession, router]);
 
   const cachedValue = useMemo(() => {
     return {
